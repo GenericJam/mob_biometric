@@ -77,8 +77,13 @@ defmodule MobBiometric do
 
   iOS: `LAContext.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)`.
   Android: `BiometricManager.canAuthenticate(BIOMETRIC_WEAK)` (API 30+),
-  `canAuthenticate()` (API 29), `FingerprintManager` (API 28 — fingerprint
-  only, so a face/iris-only device reads `:not_enrolled` / `:no_hardware`).
+  `canAuthenticate()` (API 29). API 28 has no enrollment query an app built
+  against the API 37 SDK can call, so there it reads the fingerprint system
+  feature and the keyguard: no sensor is `:no_hardware`, no secure lock screen
+  (so nothing can be enrolled) is `:not_enrolled`, otherwise `:available`,
+  even with no fingerprint enrolled; `authenticate/2` then delivers
+  `:not_available`. Fingerprint only, so a face/iris-only API 28 device reads
+  `:no_hardware`.
   Runs on a dirty IO scheduler.
 
   On a host build with no native library linked this raises `ErlangError`

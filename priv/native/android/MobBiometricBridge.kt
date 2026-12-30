@@ -7,7 +7,8 @@
 // always failed its `as? FragmentActivity` cast and delivered :not_available
 // regardless of enrollment. minSdk is 28, so the platform API covers the whole
 // supported range for the prompt. (The read-only biometric_availability() query
-// falls back to FingerprintManager on API 28, which has no BiometricManager.)
+// has no BiometricManager on API 28 and answers from the fingerprint system
+// feature and the keyguard there; see fingerprintAvailability.)
 // This mirrors how the camera bridge adapts to the ComponentActivity host
 // instead of forcing a FragmentActivity.
 //
@@ -19,10 +20,10 @@
 package io.mob.biometric
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
-import android.hardware.fingerprint.FingerprintManager
 import android.os.Build
 import android.os.CancellationSignal
 import java.lang.ref.WeakReference
@@ -68,7 +69,7 @@ object MobBiometricBridge : io.mob.plugin.MobActivityAware {
     // the bootstrap never called setActivity, MISSING_PERMISSION that the host
     // manifest lacks USE_BIOMETRIC / USE_FINGERPRINT (normally merged from the
     // androidx.biometric AAR). On API 28 only fingerprint is visible, so an OEM
-    // face/iris-only device reports not enrolled / no hardware there.
+    // face/iris-only device reports no hardware there.
     @JvmStatic
     fun biometric_availability(): Int {
         val activity = activityRef?.get() ?: return AVAIL_NO_ACTIVITY
@@ -109,19 +110,30 @@ object MobBiometricBridge : io.mob.plugin.MobActivityAware {
         }
     }
 
-    // API 28 has no BiometricManager; FingerprintManager is the platform's
-    // only enrollment query there (USE_FINGERPRINT comes from the AAR merge).
-    @Suppress("DEPRECATION")
+    // API 28 has no BiometricManager, and FingerprintManager, the only API-28
+    // enrollment query, is gone from the API 37 SDK, so an app compiling
+    // against it can't name the class. What API 28 can still answer: whether
+    // the device has a fingerprint sensor, and whether it has a secure lock
+    // screen, which Android requires before any fingerprint can be enrolled.
+    // A secure device may still have no fingerprint enrolled; it reads
+    // :available here, and authenticate then delivers :not_available
+    // (BIOMETRIC_ERROR_NO_BIOMETRICS).
+    //
+    // FingerprintManager's queries threw SecurityException without
+    // USE_BIOMETRIC / USE_FINGERPRINT, which surfaced as MISSING_PERMISSION;
+    // these replacements need no permission, so check it explicitly, before
+    // any device state, or a miswired host would read as available. Both are
+    // install-time permissions: granted exactly when the merged manifest
+    // declares them. String literals because USE_FINGERPRINT is deprecated.
     private fun fingerprintAvailability(activity: Activity): Int {
+        val permitted = listOf("android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT")
+            .any { activity.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        if (!permitted) return AVAIL_MISSING_PERMISSION
         if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
             return AVAIL_NO_HARDWARE
         }
-        val fm = activity.getSystemService(FingerprintManager::class.java) ?: return AVAIL_UNAVAILABLE
-        return when {
-            !fm.isHardwareDetected -> AVAIL_UNAVAILABLE
-            !fm.hasEnrolledFingerprints() -> AVAIL_NOT_ENROLLED
-            else -> AVAIL_AVAILABLE
-        }
+        val km = activity.getSystemService(KeyguardManager::class.java) ?: return AVAIL_UNAVAILABLE
+        return if (km.isDeviceSecure) AVAIL_AVAILABLE else AVAIL_NOT_ENROLLED
     }
 
     @JvmStatic
