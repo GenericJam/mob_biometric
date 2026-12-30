@@ -23,7 +23,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   secure lock screen but no fingerprint enrolled reads `:available` (was
   `:not_enrolled`), and one whose sensor reports no hardware detected reads
   `:available` (was `:unavailable`). In both cases `authenticate/2` delivers
-  `:not_available`, as before. Every atom is still one of the documented ones.
+  `:not_available`, as before. A host whose merged manifest has neither
+  `USE_BIOMETRIC` nor `USE_FINGERPRINT` still reads
+  `{:error, :missing_permission}` (now checked explicitly, since the new
+  queries need no permission), and now does so on a device without a
+  fingerprint sensor too (was `:no_hardware`). Every atom is still one of the
+  documented ones.
 
 ## [0.2.0] - 2026-10-09
 

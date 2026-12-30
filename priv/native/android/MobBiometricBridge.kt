@@ -118,7 +118,17 @@ object MobBiometricBridge : io.mob.plugin.MobActivityAware {
     // A secure device may still have no fingerprint enrolled; it reads
     // :available here, and authenticate then delivers :not_available
     // (BIOMETRIC_ERROR_NO_BIOMETRICS).
+    //
+    // FingerprintManager's queries threw SecurityException without
+    // USE_BIOMETRIC / USE_FINGERPRINT, which surfaced as MISSING_PERMISSION;
+    // these replacements need no permission, so check it explicitly, before
+    // any device state, or a miswired host would read as available. Both are
+    // install-time permissions: granted exactly when the merged manifest
+    // declares them. String literals because USE_FINGERPRINT is deprecated.
     private fun fingerprintAvailability(activity: Activity): Int {
+        val permitted = listOf("android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT")
+            .any { activity.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        if (!permitted) return AVAIL_MISSING_PERMISSION
         if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
             return AVAIL_NO_HARDWARE
         }
