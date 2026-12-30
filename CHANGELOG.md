@@ -6,6 +6,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Compiles against Android API 37 (MOB-619).** `FingerprintManager` is gone
+  from the API 37 SDK (`android.jar` 37.1 has no `android.hardware.fingerprint`
+  package), so an app with `compileSdk 37`, as mob_new's template now has,
+  failed to compile the bridge. `availability/0` no longer uses it. API 29+ is
+  unchanged (`BiometricManager`), and so is `authenticate/2` everywhere (the
+  platform `BiometricPrompt`, API 28+).
+- **`availability/0` on API 28 (Android 9) only** now answers from the
+  fingerprint system feature and `KeyguardManager.isDeviceSecure`, the only
+  checks left there without `FingerprintManager`: no sensor is still
+  `:no_hardware`, and a device with no secure lock screen (so nothing can be
+  enrolled) is `:not_enrolled`. Two answers change on API 28: a device with a
+  secure lock screen but no fingerprint enrolled reads `:available` (was
+  `:not_enrolled`), and one whose sensor reports no hardware detected reads
+  `:available` (was `:unavailable`). In both cases `authenticate/2` delivers
+  `:not_available`, as before. Every atom is still one of the documented ones.
+
 ## [0.2.0] - 2026-10-09
 
 ### Added
