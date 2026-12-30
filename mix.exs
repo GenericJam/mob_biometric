@@ -6,7 +6,7 @@ defmodule MobBiometric.MixProject do
   def project do
     [
       app: :mob_biometric,
-      version: "0.2.0",
+      version: "0.2.1",
       elixir: "~> 1.17",
       deps: deps(),
       aliases: aliases(),

@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-30
+
 ### Changed
 - **Compiles against Android API 37 (MOB-619).** `FingerprintManager` is gone
   from the API 37 SDK (`android.jar` 37.1 has no `android.hardware.fingerprint`
